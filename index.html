@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soumya 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.min.js"></script>
+
+<style>
+:root{
+  --bg:#010101;
+  --wine:#5a0f1d;
+  --crimson:#8b0000;
+  --gold:#f9c74f;
+  --soft:#f2f2f2;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:'Inter',sans-serif;
+  background:radial-gradient(circle at top,#050505,#000);
+  color:var(--soft);
+  overflow:hidden;
+  cursor:none;
+}
+
+.hero{
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  position:relative;
+}
+
+canvas{position:fixed;inset:0;z-index:0;}
+
+.hero-content{
+  z-index:2;
+  text-align:center;
+}
+
+.hero h1{
+  font-family:'Cinzel',serif;
+  font-size:clamp(3rem,8vw,6rem);
+  letter-spacing:.2em;
+}
+
+.hero p{
+  margin-top:1rem;
+  letter-spacing:.35em;
+  font-size:.85rem;
+  color:rgba(255,255,255,0.6);
+}
+
+.timer{
+  position:fixed;
+  top:30px;
+  left:30px;
+  font-size:.8rem;
+  letter-spacing:.2em;
+  color:rgba(255,255,255,.4);
+  z-index:5;
+}
+
+.music-btn{
+  position:fixed;
+  bottom:30px;
+  right:30px;
+  padding:12px 18px;
+  background:rgba(90,15,29,.2);
+  border:1px solid rgba(255,255,255,.15);
+  color:rgba(255,255,255,.7);
+  font-size:.7rem;
+  cursor:pointer;
+  backdrop-filter:blur(10px);
+  z-index:5;
+}
+
+.whisper{
+  position:absolute;
+  font-size:.8rem;
+  letter-spacing:.3em;
+  color:rgba(255,255,255,.08);
+  pointer-events:none;
+  animation:float 40s linear infinite;
+}
+
+@keyframes float{
+  from{transform:translateY(120vh)}
+  to{transform:translateY(-20vh)}
+}
+
+.secret{
+  position:fixed;
+  bottom:80px;
+  left:50%;
+  transform:translateX(-50%);
+  opacity:0;
+  font-size:.75rem;
+  letter-spacing:.25em;
+  color:rgba(255,255,255,.6);
+  transition:opacity 2s ease;
+  z-index:5;
+}
+
+.secret.show{
+  opacity:1;
+}
+
+.cursor-particle{
+  position:absolute;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  pointer-events:none;
+  opacity:0.7;
+  z-index:5;
+}
+.firework{
+  position:absolute;
+  width:4px;
+  height:4px;
+  border-radius:50%;
+  background:var(--gold);
+  pointer-events:none;
+  z-index:5;
+}
+</style>
+</head>
+<body>
+
+<div class="timer" id="timer"></div>
+
+<div class="hero">
+  <canvas id="scene"></canvas>
+  <div class="hero-content">
+    <h1>Soumya 2026</h1>
+    <p>Welcome to our world</p>
+  </div>
+</div>
+
+<button class="music-btn" id="musicToggle">PLAY</button>
+<div class="secret" id="secret">Soumya, 2026 is ours. I don’t promise perfect, I promise you.</div>
+
+<audio id="bgMusic" src="apocalypse.mp3" preload="auto" loop></audio>
+
+<script>
+// TIMER
+const targetDate = new Date("2026-01-01T00:00:00");
+const timerEl = document.getElementById("timer");
+function updateTimer(){
+  const now = new Date();
+  const diff = targetDate-now;
+  const d = Math.max(0,Math.floor(diff/86400000));
+  const h = Math.max(0,Math.floor(diff/3600000)%24);
+  const m = Math.max(0,Math.floor(diff/60000)%60);
+  const s = Math.max(0,Math.floor(diff/1000)%60);
+  timerEl.textContent = diff>0 ? `New Year in ${d}d ${h}h ${m}m ${s}s` : "";
+}
+setInterval(updateTimer,1000);
+updateTimer();
+
+// MUSIC
+const music = document.getElementById("bgMusic");
+const btn = document.getElementById("musicToggle");
+btn.onclick = async ()=>{
+  if(music.paused){await music.play();btn.textContent="PAUSE";}
+  else{music.pause();btn.textContent="PLAY";}
+}
+
+// WHISPERS
+const words=["STAY","WITH YOU","ENOUGH","HERE","STILL","ALREADY"];
+words.forEach(w=>{
+  const div=document.createElement("div");
+  div.className="whisper";
+  div.textContent=w;
+  div.style.left=Math.random()*100+"vw";
+  div.style.animationDuration=30+Math.random()*30+"s";
+  document.body.appendChild(div);
+});
+
+// SECRET after 10 clicks or 2 min
+let clickCount=0;
+const secret = document.getElementById("secret");
+function checkSecret(){
+  clickCount++;
+  if(clickCount>=10){secret.classList.add("show");}
+}
+setTimeout(()=>{secret.classList.add("show");},120000);
+
+// THREE.JS
+const canvas = document.getElementById("scene");
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x010101,.12);
+
+const camera = new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,100);
+camera.position.z=4;
+
+const renderer = new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = .6;
+
+// CORE OBJECT
+const geo = new THREE.IcosahedronGeometry(1.6,3);
+const mat = new THREE.MeshPhysicalMaterial({
+  color:0x5a0f1d,
+  metalness:.8,
+  roughness:.2,
+  emissive:0x8b0000,
+  emissiveIntensity:.3,
+  clearcoat:.9
+});
+const mesh = new THREE.Mesh(geo,mat);
+scene.add(mesh);
+
+// STARS
+const starGeo = new THREE.BufferGeometry();
+const starCount = 1200;
+const positions = [];
+for(let i=0;i<starCount;i++){positions.push((Math.random()-.5)*80,(Math.random()-.5)*80,(Math.random()-.5)*80);}
+starGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+const starMat = new THREE.PointsMaterial({color:0xffffff,size:.4});
+const stars = new THREE.Points(starGeo,starMat);
+scene.add(stars);
+
+// LIGHTS
+scene.add(new THREE.AmbientLight(0x1a0508,.3));
+const keyLight = new THREE.PointLight(0x5a0f1d,1.2); keyLight.position.set(4,3,6); scene.add(keyLight);
+const rimLight = new THREE.PointLight(0x2b0a12,.6); rimLight.position.set(-6,-4,-6); scene.add(rimLight);
+
+// AUDIO ANALYSER
+const listener = new THREE.AudioListener(); camera.add(listener);
+const audio = new THREE.Audio(listener);
+const loader = new THREE.AudioLoader();
+loader.load("apocalypse.mp3",b=>{audio.setBuffer(b);audio.setLoop(true);audio.setVolume(.4);});
+const analyser = new THREE.AudioAnalyser(audio,32);
+
+// MOUSE PARALLAX
+let mx=0,my=0;
+window.addEventListener("mousemove",e=>{
+  mx=(e.clientX/innerWidth-.5)*.4;
+  my=(e.clientY/innerHeight-.5)*.4;
+
+  // CURSOR PARTICLE
+  const p = document.createElement("div");
+  p.className="cursor-particle";
+  p.style.background=`radial-gradient(circle, var(--crimson), var(--wine))`;
+  p.style.left=e.clientX+"px";
+  p.style.top=e.clientY+"px";
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(),600);
+});
+
+// CLICK MESSAGES
+document.querySelector(".hero").addEventListener("click",e=>{
+  const msg = document.createElement("div");
+  msg.className="whisper";
+  const messages = ["I already have your attention","This moment is ours","Soumya, you are unforgettable"];
+  msg.textContent = messages[Math.floor(Math.random()*messages.length)];
+  msg.style.left=e.clientX+"px";
+  msg.style.top=e.clientY+"px";
+  msg.style.animationDuration = 15+Math.random()*15+"s";
+  document.body.appendChild(msg);
+  checkSecret();
+  setTimeout(()=>msg.remove(),7000);
+});
+
+// FIREWORKS on New Year
+function triggerFireworks(){
+  for(let i=0;i<50;i++){
+    const f = document.createElement("div");
+    f.className="firework";
+    f.style.left=(Math.random()*window.innerWidth)+"px";
+    f.style.top=(Math.random()*window.innerHeight)+"px";
+    document.body.appendChild(f);
+    setTimeout(()=>f.remove(),2000+Math.random()*2000);
+  }
+}
+
+// ANIMATE
+const clock = new THREE.Clock();
+function animate(){
+  const t = clock.getElapsedTime();
+  mesh.rotation.y = t*.12 + mx;
+  mesh.rotation.x = Math.sin(t*.25)*.12 + my;
+
+  if(audio.isPlaying){
+    const bass = analyser.getAverageFrequency()/256;
+    mat.emissiveIntensity = .3 + bass*.6;
+  }
+
+  stars.rotation.y = t*.01;
+
+  renderer.render(scene,camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+// NEW YEAR FIREWORK TRIGGER
+const now = new Date();
+const timeToNY = targetDate-now;
+if(timeToNY>0){
+  setTimeout(()=>{triggerFireworks();alert("Happy New Year 2026, Soumya 🖤✨");},timeToNY);
+}
+
+window.addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+
+</body>
+</html>
